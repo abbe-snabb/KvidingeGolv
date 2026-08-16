@@ -123,6 +123,52 @@ qt_add_qml_module(
         assets/kvidingegolv_logo.png
 )
 
+# =========================================================
+# IOS
+# =========================================================
+
+if(IOS)
+
+    set(
+        CMAKE_OSX_DEPLOYMENT_TARGET
+        "17.0"
+    )
+
+
+    set_target_properties(
+        appKvidingeGolv
+
+        PROPERTIES
+
+            MACOSX_BUNDLE TRUE
+
+            MACOSX_BUNDLE_BUNDLE_NAME
+                "Kvidinge Golv"
+
+            MACOSX_BUNDLE_GUI_IDENTIFIER
+                "se.kvidingegolv.prototype"
+
+            MACOSX_BUNDLE_SHORT_VERSION_STRING
+                "0.1.0"
+
+            MACOSX_BUNDLE_BUNDLE_VERSION
+                "1"
+
+            XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER
+                "se.kvidingegolv.prototype"
+
+            XCODE_ATTRIBUTE_TARGETED_DEVICE_FAMILY
+                "1"
+
+            XCODE_ATTRIBUTE_MARKETING_VERSION
+                "0.1.0"
+
+            XCODE_ATTRIBUTE_CURRENT_PROJECT_VERSION
+                "1"
+    )
+
+endif()
+
 
 # =========================================================
 # LIBRARIES

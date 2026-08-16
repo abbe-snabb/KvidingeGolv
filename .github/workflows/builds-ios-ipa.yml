@@ -1,0 +1,113 @@
+name: Build iOS IPA
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-ios:
+
+    runs-on: macos-15
+
+    steps:
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+
+      - name: Install Qt 6.11.1 for iOS
+        uses: jurplel/install-qt-action@v4
+
+        with:
+          version: '6.11.1'
+          host: 'mac'
+          target: 'ios'
+          cache: true
+          extra: '--autodesktop'
+
+
+      - name: Show Qt and Xcode versions
+        run: |
+          echo "QT_ROOT_DIR=$QT_ROOT_DIR"
+          xcodebuild -version
+
+
+      - name: Configure iOS project
+        run: |
+          "$QT_ROOT_DIR/bin/qt-cmake" \
+            -S . \
+            -B build-ios \
+            -G Xcode
+
+
+      - name: List generated Xcode projects
+        run: |
+          find build-ios -name "*.xcodeproj" -print
+
+
+      - name: Show Xcode schemes
+        run: |
+          xcodebuild \
+            -list \
+            -project build-ios/KvidingeGolv.xcodeproj
+
+
+      - name: Build unsigned iPhone application
+        run: |
+          xcodebuild \
+            -project build-ios/KvidingeGolv.xcodeproj \
+            -scheme appKvidingeGolv \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination "generic/platform=iOS" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+
+      - name: Find built application
+        run: |
+          APP_PATH=$(find build-ios -type d -name "appKvidingeGolv.app" | head -n 1)
+
+          if [ -z "$APP_PATH" ]; then
+            echo "Kunde inte hitta appKvidingeGolv.app"
+
+            echo "Alla .app bundles:"
+            find build-ios -type d -name "*.app" -print
+
+            exit 1
+          fi
+
+          echo "APP_PATH=$APP_PATH" >> "$GITHUB_ENV"
+
+          echo "Found:"
+          echo "$APP_PATH"
+
+
+      - name: Create IPA
+        run: |
+          mkdir -p ipa/Payload
+
+          cp -R \
+            "$APP_PATH" \
+            ipa/Payload/
+
+          cd ipa
+
+          zip \
+            -qry \
+            ../KvidingeGolv.ipa \
+            Payload
+
+          cd ..
+
+          ls -lh KvidingeGolv.ipa
+
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+
+        with:
+          name: KvidingeGolv-iPhone
+          path: KvidingeGolv.ipa
+          if-no-files-found: error
